@@ -1,8 +1,8 @@
 # stringApp Automation Documentation
 
-stringApp version 2.0.1
+stringApp version 2.3.0
 
-Last update: 2023-02-20
+Last update: 2026-11-07
 
 ## List of commands
 
@@ -65,7 +65,7 @@ The protein query retrieves a STRING network for one or more proteins. [STRING](
 
 - `networkType` (optional) *String* Default: `full STRING network`
 
-   By default, the query will retrieve functional associations from STRING, but it can be set to physical interactions by setting this option to `physical subnetwork`.
+   By default, the query will retrieve functional associations from STRING. It can also be set to `physical subnetwork` (physical/co-complex interactions only), `regulatory subnetwork` (directed regulatory interactions, single STRING species only) or `layered network` (the full functional network with the physical and regulatory interactions overlaid on top, single STRING species only).
 
 - `newNetName` (optional) *String*
 	
@@ -113,7 +113,7 @@ The compound query retrieves a STITCH network for one or more proteins or compou
 
 - `networkType` (optional) *String* Default: `full STRING network`
 
-   By default, the query will retrieve functional associations from STRING, but it can be set to physical interactions by setting this option to `physical subnetwork`.
+   By default, the query will retrieve functional associations from STRING. It can also be set to `physical subnetwork` (physical/co-complex interactions only), `regulatory subnetwork` (directed regulatory interactions, single STRING species only) or `layered network` (the full functional network with the physical and regulatory interactions overlaid on top, single STRING species only).
 
 - `newNetName` (optional) *String*
 	
@@ -161,7 +161,7 @@ The disease query retrieves a STRING network for the top-N human proteins associ
 
 - `networkType` (optional) *String* Default: `full STRING network`
 
-   By default, the query will retrieve functional associations from STRING, but it can be set to physical interactions by setting this option to `physical subnetwork`.
+   By default, the query will retrieve functional associations from STRING. It can also be set to `physical subnetwork` (physical/co-complex interactions only), `regulatory subnetwork` (directed regulatory interactions, single STRING species only) or `layered network` (the full functional network with the physical and regulatory interactions overlaid on top, single STRING species only).
 
 - `species` (optional) *String* Default: `Homo sapiens`
    
@@ -193,7 +193,7 @@ The PubMed query retrieves a STRING network of the top-N proteins pertaining to 
 
 - `networkType` (optional) *String* Default: `full STRING network`
 
-   By default, the query will retrieve functional associations from STRING, but it can be set to physical interactions by setting this option to `physical subnetwork`.
+   By default, the query will retrieve functional associations from STRING. It can also be set to `physical subnetwork` (physical/co-complex interactions only), `regulatory subnetwork` (directed regulatory interactions, single STRING species only) or `layered network` (the full functional network with the physical and regulatory interactions overlaid on top, single STRING species only).
 
 - `limit` (optional) *int* Default: `100` 
 	
@@ -237,7 +237,7 @@ Creates a new network from the nodes and edges of the specified network by query
 
 - `type` (optional) *String* Default: `full STRING network`
 
-   Type of the STRING interactions (edges) to be included in the network, either functional associations or physical interactions.
+   Type of the STRING interactions (edges) to be included in the network: functional associations, physical interactions (`physical subnetwork`), directed regulatory interactions (`regulatory subnetwork`) or a layered network overlaying the physical and regulatory interactions on the functional network (`layered network`).
 
 - `includeNotMapped` (optional) *boolean* Default: `true`
    
@@ -325,13 +325,13 @@ Requires all edges in the `current` network to have a confidence score equal or 
 
 - `string change type`
 
-Changes the type of the network between functional associations (`full STRING network`) and physical interactions (`physical subnetwork`). 
+Changes the type of the network between functional associations (`full STRING network`), physical interactions (`physical subnetwork`), directed regulatory interactions (`regulatory subnetwork`), and a layered network that overlays the physical and regulatory interactions on top of the functional network (`layered network`).
 
 ### Arguments
 
 - `type` **required** *String* Default: `full STRING network`
 
-   Type of the STRING interactions (edges) to be included in the network, either functional associations or physical interactions.
+   Type of the STRING interactions (edges) to be included in the network: `full STRING network`, `physical subnetwork`, `regulatory subnetwork` or `layered network`. Regulatory and layered networks are only available for STRING protein networks of a single species.
 
 - `confidence` (optional) *Double* Default: `0.4`
    
@@ -345,7 +345,11 @@ Changes the type of the network between functional associations (`full STRING ne
 
 `string change type network="current" type="physical subnetwork"`
 
-All functional association edges in the `current` network will be replaced by physical interactions with a confidence score above the one of the current network. If the `current` network is already a `physical subnetwork`, nothing will happen.   
+All functional association edges in the `current` network will be replaced by physical interactions with a confidence score above the one of the current network. If the `current` network is already a `physical subnetwork`, nothing will happen.
+
+`string change type network="current" type="layered network"`
+
+The `current` network (of any type) is replaced by the full functional network, with edges that are also physical interactions flagged and shown with a dashed line, and directed regulatory edges added on top (colored arrows for positive/negative/unknown regulation). The STRING Results panel's Edges tab gets Physical and Regulatory show/hide toggles for the new network.
 
 [List of commands](#list-of-commands) - [List of Modify existing network commands](#modify-existing-network)
 

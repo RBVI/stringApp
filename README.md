@@ -7,7 +7,7 @@
 - STRING: disease query - enter a disease name to retrieve a STRING network of the top N proteins associated with the specified disease
 - STITCH: protein/compound query - enter a list of protein or compound names to obtain a network for them from STITCH
 
-For each query, the user can choose to retrieve a *full STRING network* of functional associations or a *physical subnetwork*. 
+For each query, the user can choose the network type: a *full STRING network* of functional associations, a *physical subnetwork* of physical (co-complex) interactions, a *regulatory subnetwork* of directed regulatory interactions, or a *layered network* that overlays the physical and regulatory interactions on top of the full functional network, matching STRING's own "typed view". A layered network's edge and node tables flag which edges are also physical interactions and draw regulatory interactions as directed, signed edges on top of the undirected functional ones; the STRING Results panel's Edges tab has show/hide toggles for each overlay. Regulatory and layered networks are only available for STRING protein queries of a single species (not for STITCH compounds, viruses or cross-species networks).
 
 *stringApp* also allows users to change the confidence score and to expand the resulting network by adding an arbitrary number of nodes; this can be either proteins from the same organism, proteins involved in virus-host interactions, or chemical compounds. All STRING networks are visualized using a "String Style" custom graphic, which closely resembles the networks on the STRING web site.
 
@@ -43,7 +43,7 @@ All code lives under `src/main/java/edu/ucsf/rbvi/stringApp/internal/`:
 - `tasks/` contains the Cytoscape tasks and task factories behind every menu item and `string` command: network queries (protein, compound, PubMed, disease, cross-species), expanding and changing networks, enrichment and publication retrieval, and view toggles.
 - `ui/` contains the Swing panels and dialogs: the query panels shown in the network search bar, the STRING Results panel (node and edge tabs), the enrichment and publication table panels and their renderers.
 - `view/` draws the STRING-style "pill" node graphics as Cytoscape custom graphics.
-- `utils/` contains shared helpers for parsing STRING and Jensenlab API responses (`JSONUtils`), building networks and columns (`ModelUtils`), styles and views (`ViewUtils`) and enrichment tables (`EnrichmentUtils`).
+- `utils/` contains shared helpers for parsing STRING and Jensenlab API responses (`JSONUtils`), building networks and columns (`ModelUtils`), styles and views (`ViewUtils`), enrichment tables (`EnrichmentUtils`) and fetching the physical/regulatory overlay of a layered network (`LayeredNetworkUtils`).
 - `io/` contains `HttpUtils`, the low-level HTTP client used for all API calls.
 
 ### Species data

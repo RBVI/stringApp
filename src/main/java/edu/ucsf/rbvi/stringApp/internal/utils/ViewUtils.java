@@ -23,8 +23,10 @@ import org.cytoscape.view.presentation.RenderingEngineManager;
 import org.cytoscape.view.presentation.customgraphics.CyCustomGraphics;
 import org.cytoscape.view.presentation.property.BasicVisualLexicon;
 import org.cytoscape.view.presentation.property.ArrowShapeVisualProperty;
+import org.cytoscape.view.presentation.property.LineTypeVisualProperty;
 import org.cytoscape.view.presentation.property.NodeShapeVisualProperty;
 import org.cytoscape.view.presentation.property.values.ArrowShape;
+import org.cytoscape.view.presentation.property.values.LineType;
 import org.cytoscape.view.presentation.property.values.NodeShape;
 import org.cytoscape.view.vizmap.VisualMappingFunction;
 import org.cytoscape.view.vizmap.VisualMappingFunctionFactory;
@@ -69,6 +71,7 @@ public class ViewUtils {
 			useStitch = true;
 		VisualStyle stringStyle = createStyle(manager, network, useStitch);
 		addRegulationArrowMapping(manager, stringStyle);
+		addPhysicalInteractionMapping(manager, stringStyle);
 
 		if (manager.showStringColors())
 			updateColorMap(manager, stringStyle, network);
@@ -106,8 +109,9 @@ public class ViewUtils {
 	public static void updateEdgeStyle(StringManager manager, CyNetworkView view, List<CyEdge> edges) {
 		VisualMappingManager vmm = manager.getService(VisualMappingManager.class);
 		VisualStyle style = vmm.getVisualStyle(view);
-		// Styles created before regulatory networks existed don't have the arrow mapping yet
+		// Styles created before regulatory/layered networks existed don't have these mappings yet
 		addRegulationArrowMapping(manager, style);
+		addPhysicalInteractionMapping(manager, style);
 		for (CyEdge edge: edges) {
 			if (view.getEdgeView(edge) != null)
 			style.apply(view.getModel().getRow(edge), view.getEdgeView(edge));
@@ -287,6 +291,23 @@ public class ViewUtils {
 		dMapping.putMapValue("positive", ArrowShapeVisualProperty.DELTA);
 		dMapping.putMapValue("negative", ArrowShapeVisualProperty.T);
 		dMapping.putMapValue("unknown", ArrowShapeVisualProperty.ARROW);
+		style.addVisualMappingFunction(dMapping);
+	}
+
+	/**
+	 * Draw edges that are also present in the physical subnetwork of a layered network with a
+	 * dashed line, so the physical overlay is visually distinct from the (solid) functional-only
+	 * edges. Edges without the flag (any network that isn't layered) keep the default solid line.
+	 */
+	public static void addPhysicalInteractionMapping(StringManager manager, VisualStyle style) {
+		if (style == null || style.getVisualMappingFunction(BasicVisualLexicon.EDGE_LINE_TYPE) != null)
+			return;
+		VisualMappingFunctionFactory discreteFactory =
+				manager.getService(VisualMappingFunctionFactory.class, "(mapping.type=discrete)");
+		DiscreteMapping<Boolean,LineType> dMapping =
+				(DiscreteMapping) discreteFactory.createVisualMappingFunction(ColumnNames.PHYSICAL_INTERACTION, Boolean.class,
+				                                                              BasicVisualLexicon.EDGE_LINE_TYPE);
+		dMapping.putMapValue(Boolean.TRUE, LineTypeVisualProperty.LONG_DASH);
 		style.addVisualMappingFunction(dMapping);
 	}
 

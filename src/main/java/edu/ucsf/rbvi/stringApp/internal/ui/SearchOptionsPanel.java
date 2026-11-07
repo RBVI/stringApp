@@ -62,6 +62,7 @@ public class SearchOptionsPanel extends JPanel {
 	JRadioButton physicalNetwork;
 	JRadioButton functionalNetwork;
 	JRadioButton regulatoryNetwork;
+	JRadioButton layeredNetwork;
 	JCheckBox createNetView;
 	JPanel advancedOptions;
 	NumberFormat formatter = new DecimalFormat("#0.00");
@@ -297,48 +298,64 @@ public class SearchOptionsPanel extends JPanel {
 		physicalNetwork = new JRadioButton(NetworkType.PHYSICAL.toString(), false);
 		netTypePanel.add(physicalNetwork, c);
 
-		c.right().expandHoriz().insets(0,5,0,5);
+		c.right().noExpand().insets(0,5,0,5);
 		regulatoryNetwork = new JRadioButton(NetworkType.REGULATORY.toString(), false);
 		regulatoryNetwork.setToolTipText("Directed regulatory interactions from STRING (proteins of a single species only)");
 		netTypePanel.add(regulatoryNetwork, c);
 		// Cross-species queries are served by Jensenlab, which has no regulatory networks
 		regulatoryNetwork.setVisible(!isCrossSpecies);
-		
+
+		c.right().expandHoriz().insets(0,5,0,5);
+		layeredNetwork = new JRadioButton(NetworkType.LAYERED.toString(), false);
+		layeredNetwork.setToolTipText("The functional network, with physical and regulatory interactions overlaid on top (proteins of a single STRING species only)");
+		netTypePanel.add(layeredNetwork, c);
+		// Cross-species queries are served by Jensenlab, which has no physical/regulatory overlay
+		layeredNetwork.setVisible(!isCrossSpecies);
+
 		ButtonGroup group = new ButtonGroup();
 		group.add(physicalNetwork);
 		group.add(functionalNetwork);
 		group.add(regulatoryNetwork);
-		
+		group.add(layeredNetwork);
+
 		setNetworkType(networkType);
-		
+
 		return netTypePanel;
 	}
-	
+
 	public NetworkType getNetworkType() {
 		if (physicalNetwork.isSelected())
 			return NetworkType.PHYSICAL;
 		else if (regulatoryNetwork.isSelected() && regulatoryNetwork.isVisible())
 			return NetworkType.REGULATORY;
-		else 
+		else if (layeredNetwork.isSelected() && layeredNetwork.isVisible())
+			return NetworkType.LAYERED;
+		else
 			return NetworkType.FUNCTIONAL;
 	}
 
 	public void setNetworkType(NetworkType type) {
-		if (type.equals(NetworkType.PHYSICAL)) 
+		if (type.equals(NetworkType.PHYSICAL))
 			physicalNetwork.setSelected(true);
 		else if (type.equals(NetworkType.REGULATORY) && regulatoryNetwork.isVisible())
 			regulatoryNetwork.setSelected(true);
-		else 
+		else if (type.equals(NetworkType.LAYERED) && layeredNetwork.isVisible())
+			layeredNetwork.setSelected(true);
+		else
 			functionalNetwork.setSelected(true);
 	}
 
 	/**
-	 * Show or hide the regulatory network option.  It is hidden for queries that are served by
-	 * the Jensenlab API (e.g. STITCH compound queries), which does not provide regulatory networks.
+	 * Show or hide the regulatory and layered network options.  They are hidden for queries
+	 * that are served by the Jensenlab API (e.g. STITCH compound queries), which does not
+	 * provide regulatory networks or the physical/regulatory overlay a layered network needs.
 	 */
 	public void showRegulatoryNetwork(boolean show) {
 		regulatoryNetwork.setVisible(show);
+		layeredNetwork.setVisible(show);
 		if (!show && regulatoryNetwork.isSelected())
+			functionalNetwork.setSelected(true);
+		if (!show && layeredNetwork.isSelected())
 			functionalNetwork.setSelected(true);
 	}
 	

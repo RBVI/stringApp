@@ -292,6 +292,43 @@ public class JSONUtils {
 		return nodes;
 	}
 
+	/**
+	 * Flag the edges of a layered network that are also present in the physical subnetwork.
+	 * Since the physical subnetwork is a strict subset of the functional network, every edge
+	 * returned here is expected to already exist (added when the functional base network was
+	 * built); this only sets {@link ColumnNames#PHYSICAL_INTERACTION} on the matching edges and
+	 * never adds new edges, nodes or overwrites any existing score column.
+	 */
+	public static void markPhysicalEdges(CyNetwork network, JSONObject object) {
+		JSONArray edges = getResultsFromJSON(object, JSONArray.class);
+		if (edges == null || edges.size() == 0)
+			return;
+
+		Map<String, CyNode> nodeMap = new HashMap<>();
+		for (CyNode node : network.getNodeList()) {
+			String stringId = network.getRow(node).get(ColumnNames.STRINGID, String.class);
+			if (stringId != null)
+				nodeMap.put(stringId, node);
+		}
+
+		ModelUtils.createColumnIfNeeded(network.getDefaultEdgeTable(), Boolean.class, ColumnNames.PHYSICAL_INTERACTION, Boolean.FALSE);
+
+		for (Object edgeObj : edges) {
+			if (!(edgeObj instanceof JSONObject))
+				continue;
+			JSONObject edge = (JSONObject) edgeObj;
+			CyNode sourceNode = nodeMap.get((String) edge.get("stringId_A"));
+			CyNode targetNode = nodeMap.get((String) edge.get("stringId_B"));
+			if (sourceNode == null || targetNode == null)
+				continue; // Shouldn't happen since physical is a subset of functional
+
+			List<CyEdge> connecting = network.getConnectingEdgeList(sourceNode, targetNode, CyEdge.Type.UNDIRECTED);
+			if (connecting == null || connecting.size() == 0)
+				continue;
+			network.getRow(connecting.get(0)).set(ColumnNames.PHYSICAL_INTERACTION, Boolean.TRUE);
+		}
+	}
+
 	public static CyNetwork createNetworkFromJSON(StringNetwork stringNetwork, String species,
 			JSONObject object, Map<String, String> queryTermMap, Map<String, CyNode> nodeMap,
 			String ids, String netName,

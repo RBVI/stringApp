@@ -32,6 +32,7 @@ import edu.ucsf.rbvi.stringApp.internal.model.StringManager;
 
 import edu.ucsf.rbvi.stringApp.internal.utils.ColumnNames;
 import edu.ucsf.rbvi.stringApp.internal.utils.JSONUtils;
+import edu.ucsf.rbvi.stringApp.internal.utils.LayeredNetworkUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ModelUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ViewUtils;
 
@@ -170,12 +171,20 @@ public class ChangeConfidenceTask extends AbstractTask implements ObservableTask
 
 			if (results != null) {
 				// This may change...
-				List<CyNode> newNodes = JSONUtils.augmentNetworkFromJSON(manager.getStringNetwork(network), network, newEdges, 
+				List<CyNode> newNodes = JSONUtils.augmentNetworkFromJSON(manager.getStringNetwork(network), network, newEdges,
 						                                                     results, null, database, currentType);
 
 				// TODO: newEdges appears empty when this status message is printed
 				monitor.setStatusMessage("Adding new edges");
-	
+
+				// For a layered network, also refresh the physical/regulatory overlay at the
+				// new (lower) confidence, so edges that just appeared get annotated too
+				if (database.equals(Databases.STRINGDB.getAPIName())
+						&& NetworkType.LAYERED.toString().equals(ModelUtils.getNetworkType(network))) {
+					newEdges.addAll(LayeredNetworkUtils.applyOverlays(manager, network, selSpecies,
+							ModelUtils.getExisting(network).trim(), newConfidence, monitor));
+				}
+
 				ModelUtils.setConfidence(network, (double)Math.round(confidence.getValue()*1000)/1000);
 			}
 		}
