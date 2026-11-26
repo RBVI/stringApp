@@ -359,16 +359,19 @@ public class StringEdgePanel extends AbstractStringPanel {
 		String sourceNode = ModelUtils.getName(currentNetwork, edge.getSource());
 		String targetNode = ModelUtils.getName(currentNetwork, edge.getTarget());
 		String netType = "interaction";
-		if (ModelUtils.getString(currentNetwork, currentNetwork, ColumnNames.NETWORK_TYPE) != null
-				&& ModelUtils.getString(currentNetwork, currentNetwork, ColumnNames.NETWORK_TYPE)
-						.equals(NetworkType.PHYSICAL.toString()))
-			netType = "interaction-physical";
+		String currentNetType = ModelUtils.getString(currentNetwork, currentNetwork, ColumnNames.NETWORK_TYPE);
+		if (currentNetType != null) {
+			if (currentNetType.equals(NetworkType.PHYSICAL.toString()))
+				netType = "interaction-physical";
+			else if (currentNetType.equals(NetworkType.REGULATORY.toString()))
+				netType = "interaction-regulatory";
+		}
 
 		if (sourceNode == null || targetNode == null || netType == null) 
 			return "";
 
 		CyNetworkView view = manager.getCurrentNetworkView();
-		if (view == null || view.getNodeView(edge.getSource()) == null || view.getNodeView(edge.getSource()) == null)
+		if (view == null || view.getNodeView(edge.getSource()) == null || view.getNodeView(edge.getTarget()) == null)
 			return "";
 		Color sourceNodeColor = (Color)view.getNodeView(edge.getSource()).getVisualProperty(BasicVisualLexicon.NODE_FILL_COLOR);
 		Color targetNodeColor = (Color)view.getNodeView(edge.getTarget()).getVisualProperty(BasicVisualLexicon.NODE_FILL_COLOR);
