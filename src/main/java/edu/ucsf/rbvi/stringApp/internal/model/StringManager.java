@@ -315,7 +315,42 @@ public class StringManager implements NetworkAddedListener, SessionLoadedListene
 		}
 		if (ModelUtils.hasProperty(configProps, "channelColors")) {
 			setChannelColors(ModelUtils.getStringProperty(configProps,"channelColors"));
+			if (!ModelUtils.hasProperty(configProps, CHANNEL_COLORS_VERSION_PROPERTY)
+					|| ModelUtils.getIntegerProperty(configProps, CHANNEL_COLORS_VERSION_PROPERTY) < CHANNEL_COLORS_VERSION) {
+				migrateChannelColors();
+				ModelUtils.setStringProperty(configProps, "channelColors", getChannelColorString());
+			}
 		}
+		ModelUtils.setStringProperty(configProps, CHANNEL_COLORS_VERSION_PROPERTY, Integer.toString(CHANNEL_COLORS_VERSION));
+	}
+
+	// Version of the default channel colors: 2 are the colors STRING 12.5 uses.
+	private static final String CHANNEL_COLORS_VERSION_PROPERTY = "channelColorsVersion";
+	private static final int CHANNEL_COLORS_VERSION = 2;
+
+	// The default channel colors before version 2
+	private static final Map<String, Color> OLD_CHANNEL_COLORS = Map.of(
+			"databases", Color.CYAN,
+			"experiments", Color.MAGENTA,
+			"neighborhood", Color.GREEN,
+			"fusion", Color.RED,
+			"cooccurrence", Color.BLUE,
+			"textmining", new Color(199,234,70),
+			"coexpression", Color.BLACK);
+
+	/**
+	 * Replace the saved channel colors that are still the old defaults with the new defaults,
+	 * so users who never changed them get the new STRING colors. Colors the user picked are kept.
+	 * Runs only once, since afterwards the config records the new channel colors version.
+	 */
+	private void migrateChannelColors() {
+		Map<String, Color> newDefaults = EvidenceType.getEvidenceColors();
+		Map<String, Color> migrated = new HashMap<>(channelColors);
+		for (Map.Entry<String, Color> entry: OLD_CHANNEL_COLORS.entrySet()) {
+			if (entry.getValue().equals(migrated.get(entry.getKey())) && newDefaults.containsKey(entry.getKey()))
+				migrated.put(entry.getKey(), newDefaults.get(entry.getKey()));
+		}
+		channelColors = migrated;
 	}
 
 	public void updateURIsFromConfig() {

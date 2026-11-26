@@ -59,6 +59,8 @@ public class ViewUtils {
 	public static final Color DEFAULT_EDGE_COLOR = new Color(31,41,74);
 	public static final Color REGULATION_POSITIVE_COLOR = new Color(0,145,75);
 	public static final Color REGULATION_NEGATIVE_COLOR = new Color(185,45,45);
+	// Default edge color before the STRING 12.5 colors
+	private static final Color OLD_DEFAULT_EDGE_COLOR = new Color(31,41,61);
 
 	public static List<String> organismColors =Arrays.asList("#BA5E5E", "#76A3A3", "#A8A86F", "#7676A3", "#76A376", "#A86FA8");
 	
@@ -73,7 +75,7 @@ public class ViewUtils {
 		if (network.getDefaultNodeTable().getColumn(ColumnNames.TYPE) != null)
 			useStitch = true;
 		VisualStyle stringStyle = createStyle(manager, network, useStitch);
-		addRegulationArrowMapping(manager, stringStyle);
+		updateEdgeDefaults(manager, stringStyle);
 
 		if (manager.showStringColors())
 			updateColorMap(manager, stringStyle, network);
@@ -111,8 +113,8 @@ public class ViewUtils {
 	public static void updateEdgeStyle(StringManager manager, CyNetworkView view, List<CyEdge> edges) {
 		VisualMappingManager vmm = manager.getService(VisualMappingManager.class);
 		VisualStyle style = vmm.getVisualStyle(view);
-		// Styles created before regulatory networks existed don't have the arrow mapping yet
-		addRegulationArrowMapping(manager, style);
+		// Styles created by earlier versions may have the old edge color or no regulatory mappings
+		updateEdgeDefaults(manager, style);
 		for (CyEdge edge: edges) {
 			if (view.getEdgeView(edge) != null)
 			style.apply(view.getModel().getRow(edge), view.getEdgeView(edge));
@@ -274,6 +276,19 @@ public class ViewUtils {
 
 		vmm.addVisualStyle(stringStyle);
 		return stringStyle;
+	}
+
+	/**
+	 * Bring a STRING style created by an earlier version up to date: switch the default edge
+	 * color to the new one if it is still the old default (a color the user picked is kept)
+	 * and add the regulatory edge mappings.
+	 */
+	public static void updateEdgeDefaults(StringManager manager, VisualStyle style) {
+		if (style == null)
+			return;
+		if (OLD_DEFAULT_EDGE_COLOR.equals(style.getDefaultValue(BasicVisualLexicon.EDGE_STROKE_UNSELECTED_PAINT)))
+			style.setDefaultValue(BasicVisualLexicon.EDGE_STROKE_UNSELECTED_PAINT, DEFAULT_EDGE_COLOR);
+		addRegulationArrowMapping(manager, style);
 	}
 
 	/**
