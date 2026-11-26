@@ -15,13 +15,14 @@ import java.util.Map;
  */
 public enum EvidenceType {
 
-	DATABASES("databases", Color.CYAN),
-	TEXTMINING("textmining", new Color(199,234,70)), // Lime green
-	EXPERIMENTS("experiments", Color.MAGENTA),
-	COEXPRESSION("coexpression", Color.BLACK),
-	NEIGHBORHOOD("neighborhood", Color.GREEN),
-	COOCCURRENCE("cooccurrence", Color.BLUE),
-	GENEFUSIONS("fusion", Color.RED),
+	// Channel colors as drawn by STRING 12.5 in its evidence view
+	DATABASES("databases", new Color(31,120,180)), // Dark blue
+	TEXTMINING("textmining", new Color(166,206,227)), // Light blue
+	EXPERIMENTS("experiments", new Color(227,26,28)), // Red
+	COEXPRESSION("coexpression", new Color(254,178,76)), // Orange
+	NEIGHBORHOOD("neighborhood", new Color(28,140,30)), // Dark green
+	COOCCURRENCE("cooccurrence", new Color(118,201,98)), // Green
+	GENEFUSIONS("fusion", new Color(178,223,138)), // Light green
 	SIMILARITY("similarity", new Color(163, 161, 255)); // Lila
 	
 	String name;

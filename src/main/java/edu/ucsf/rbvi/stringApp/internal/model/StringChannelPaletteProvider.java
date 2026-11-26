@@ -78,9 +78,12 @@ public class StringChannelPaletteProvider implements PaletteProvider {
 	}
 
 	class StringChannelPalette implements Palette {
+		// databases, experiments, neighborhood, fusion, cooccurrence, textmining, coexpression, similarity
 		Color[] colors = new Color[] {
-						Color.CYAN, Color.MAGENTA, Color.GREEN, Color.RED, Color.BLUE,
-						new Color(199,234,70), Color.BLACK, new Color(153,153,255) };
+						EvidenceType.DATABASES.getColor(), EvidenceType.EXPERIMENTS.getColor(),
+						EvidenceType.NEIGHBORHOOD.getColor(), EvidenceType.GENEFUSIONS.getColor(),
+						EvidenceType.COOCCURRENCE.getColor(), EvidenceType.TEXTMINING.getColor(),
+						EvidenceType.COEXPRESSION.getColor(), new Color(153,153,255) };
 		public Color[] getColors() { return colors; }
 		public Color[] getColors(int nColors) { return colors; }
 		public Object getIdentifier() { return "default channel colors"; }

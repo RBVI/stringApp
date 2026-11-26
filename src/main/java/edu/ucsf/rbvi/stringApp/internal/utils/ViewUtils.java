@@ -55,7 +55,12 @@ public class ViewUtils {
 	public static String STYLE_NAME_ORG_NAMESPACES = "Organism STRING style v1.5";
 	public static String STYLE_ORG = "Organism ";
 
-	public static List<String> organismColors = Arrays.asList("#BA5E5E", "#76A3A3", "#A8A86F", "#7676A3", "#76A376", "#A86FA8");
+	// Edge colors as drawn by STRING 12.5
+	public static final Color DEFAULT_EDGE_COLOR = new Color(31,41,74);
+	public static final Color REGULATION_POSITIVE_COLOR = new Color(0,145,75);
+	public static final Color REGULATION_NEGATIVE_COLOR = new Color(185,45,45);
+
+	public static List<String> organismColors =Arrays.asList("#BA5E5E", "#76A3A3", "#A8A86F", "#7676A3", "#76A376", "#A86FA8");
 	
 	// Our chart strings
 	static String PIE_CHART = "piechart: attributelist=\"enrichmentTermsIntegers\" showlabels=\"false\" colorlist=\"";
@@ -139,8 +144,8 @@ public class ViewUtils {
 		// And set the color to white
 		stringStyle.setDefaultValue(BasicVisualLexicon.NODE_FILL_COLOR, Color.LIGHT_GRAY);
 
-		// And set the edge color to blue
-		stringStyle.setDefaultValue(BasicVisualLexicon.EDGE_STROKE_UNSELECTED_PAINT, new Color(31,41,61));
+		// And set the edge color to the dark blue STRING uses
+		stringStyle.setDefaultValue(BasicVisualLexicon.EDGE_STROKE_UNSELECTED_PAINT, DEFAULT_EDGE_COLOR);
 
 		// And set the label color to black
 		stringStyle.setDefaultValue(BasicVisualLexicon.NODE_LABEL_COLOR, Color.BLACK);
@@ -272,21 +277,46 @@ public class ViewUtils {
 	}
 
 	/**
-	 * Draw the target arrow of regulatory edges based on the sign of the regulation: an
-	 * arrow for positive, a T-bar for negative and an open arrow when the sign is unknown.
-	 * Edges without a sign (functional and physical networks) keep the default (no arrow).
+	 * Draw regulatory edges the way STRING does, based on the sign of the regulation: green
+	 * with an open arrowhead for positive, red with a T-bar for negative and the default edge
+	 * color with a filled arrowhead when the sign is unknown. Edges without a sign (functional
+	 * and physical networks) keep the defaults (default edge color, no arrow).
+	 * Existing mappings are kept, except for the arrow mapping of earlier 2.3.0 builds, which
+	 * used a filled arrow for positive regulation and is replaced.
 	 */
 	public static void addRegulationArrowMapping(StringManager manager, VisualStyle style) {
-		if (style == null || style.getVisualMappingFunction(BasicVisualLexicon.EDGE_TARGET_ARROW_SHAPE) != null)
+		if (style == null)
 			return;
-		VisualMappingFunctionFactory discreteFactory = 
+		VisualMappingFunctionFactory discreteFactory =
 				manager.getService(VisualMappingFunctionFactory.class, "(mapping.type=discrete)");
-		DiscreteMapping<String,ArrowShape> dMapping = 
-				(DiscreteMapping) discreteFactory.createVisualMappingFunction(ColumnNames.REGULATION_SIGN, String.class, 
-				                                                              BasicVisualLexicon.EDGE_TARGET_ARROW_SHAPE);
-		dMapping.putMapValue("positive", ArrowShapeVisualProperty.DELTA);
-		dMapping.putMapValue("negative", ArrowShapeVisualProperty.T);
-		dMapping.putMapValue("unknown", ArrowShapeVisualProperty.ARROW);
+
+		VisualMappingFunction<?, ArrowShape> oldArrows = style.getVisualMappingFunction(BasicVisualLexicon.EDGE_TARGET_ARROW_SHAPE);
+		if (oldArrows instanceof DiscreteMapping
+				&& ColumnNames.REGULATION_SIGN.equals(oldArrows.getMappingColumnName())
+				&& ArrowShapeVisualProperty.DELTA.equals(((DiscreteMapping<String, ArrowShape>)oldArrows).getMapValue("positive")))
+			style.removeVisualMappingFunction(BasicVisualLexicon.EDGE_TARGET_ARROW_SHAPE);
+
+		Map<String, ArrowShape> shapes = new HashMap<>();
+		shapes.put("positive", ArrowShapeVisualProperty.OPEN_DELTA);
+		shapes.put("negative", ArrowShapeVisualProperty.T);
+		shapes.put("unknown", ArrowShapeVisualProperty.DELTA);
+		addRegulationSignMapping(discreteFactory, style, BasicVisualLexicon.EDGE_TARGET_ARROW_SHAPE, shapes);
+
+		Map<String, Paint> colors = new HashMap<>();
+		colors.put("positive", REGULATION_POSITIVE_COLOR);
+		colors.put("negative", REGULATION_NEGATIVE_COLOR);
+		colors.put("unknown", DEFAULT_EDGE_COLOR);
+		addRegulationSignMapping(discreteFactory, style, BasicVisualLexicon.EDGE_STROKE_UNSELECTED_PAINT, colors);
+		addRegulationSignMapping(discreteFactory, style, BasicVisualLexicon.EDGE_TARGET_ARROW_UNSELECTED_PAINT, colors);
+	}
+
+	private static <V> void addRegulationSignMapping(VisualMappingFunctionFactory discreteFactory, VisualStyle style,
+	                                                 VisualProperty<V> vp, Map<String, ? extends V> values) {
+		if (style.getVisualMappingFunction(vp) != null)
+			return; // already mapped, by us or by the user
+		DiscreteMapping<String,V> dMapping =
+				(DiscreteMapping<String,V>) discreteFactory.createVisualMappingFunction(ColumnNames.REGULATION_SIGN, String.class, vp);
+		dMapping.putAll(values);
 		style.addVisualMappingFunction(dMapping);
 	}
 
