@@ -233,19 +233,24 @@ public class ChangeNetTypeTask extends AbstractTask implements ObservableTask {
 			}
 			
 			// remove old edges
-			List<CyEdge> removeEdges = ModelUtils.getStringNetEdges(network);;
+			List<CyEdge> removeEdges = ModelUtils.getStringNetEdges(network);
+			monitor.setStatusMessage("Removing " + removeEdges.size() + " edges from the network");
 			network.removeEdges(removeEdges);
 
+			// newEdges keeps growing, so remember its size to report the edges added by each source
+			int countNewEdges = 0;
 			// add new edges from Jensenlab
 			// TODO: [bug] Expand network and change confidence return different set of edges for cross-species networks
 			if (resultsJensenlab != null) {
 				JSONUtils.augmentNetworkFromJSON(manager.getStringNetwork(network), network, newEdges, resultsJensenlab, null, database, newType.getAPIName());
-				monitor.setStatusMessage("Adding edges from Jensenlab");
+				monitor.setStatusMessage("Added " + (newEdges.size() - countNewEdges) + " edges from Jensenlab");
+				countNewEdges = newEdges.size();
 			}
 			// add new edges from STRING-DB for the first found species
 			if (resultsSTRINGDB != null) {
 				JSONUtils.augmentNetworkFromJSON(manager.getStringNetwork(network), network, newEdges, resultsSTRINGDB, null, Databases.STRINGDB.getAPIName(), newType.getAPIName());
-				monitor.setStatusMessage("Adding edges from STRING-DB");
+				monitor.setStatusMessage("Added " + (newEdges.size() - countNewEdges) + " edges from STRING-DB");
+				countNewEdges = newEdges.size();
 			}
 			// add new edges from STRING-DB for the remaining species if there is more than one species in the network
 			for (int i=1; i < allSpecies.size(); i++) {
@@ -263,9 +268,12 @@ public class ChangeNetTypeTask extends AbstractTask implements ObservableTask {
 				}
 				if (resultsSTRINGDB != null) {
 					JSONUtils.augmentNetworkFromJSON(manager.getStringNetwork(network), network, newEdges, resultsSTRINGDB, null, Databases.STRINGDB.getAPIName(), newType.getAPIName());
+					monitor.setStatusMessage("Added " + (newEdges.size() - countNewEdges) + " edges from STRING-DB");
+					countNewEdges = newEdges.size();
 				}
 			}
-			monitor.setStatusMessage((newEdges.size() - removeEdges.size()) + " edges added to the network");
+			// the old edges were removed before any new ones were created, so newEdges only holds new edges
+			monitor.setStatusMessage("Added " + newEdges.size() + " edges to the network");
 
 			// change network attributes
 			ModelUtils.setConfidence(network, (double)Math.round(confidence.getValue()*1000)/1000);
