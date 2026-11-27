@@ -32,6 +32,7 @@ import edu.ucsf.rbvi.stringApp.internal.model.StringManager;
 
 import edu.ucsf.rbvi.stringApp.internal.utils.ColumnNames;
 import edu.ucsf.rbvi.stringApp.internal.utils.JSONUtils;
+import edu.ucsf.rbvi.stringApp.internal.utils.LayeredNetworkUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ModelUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ViewUtils;
 
@@ -272,8 +273,18 @@ public class ChangeNetTypeTask extends AbstractTask implements ObservableTask {
 					countNewEdges = newEdges.size();
 				}
 			}
+
+			// For a layered network built from a pure STRING-DB (protein) network, overlay the
+			// physical and regulatory layers on top of the functional edges we just (re)added.
+			// Mixed STITCH/compound networks don't get the overlay, since physical/regulatory
+			// annotations only apply to protein-protein edges.
+			if (newType.equals(NetworkType.LAYERED) && database.equals(Databases.STRINGDB.getAPIName())) {
+				newEdges.addAll(LayeredNetworkUtils.applyOverlays(manager, network, selSpecies, existing.trim(),
+						(int)(confidence.getValue()*1000), monitor));
+			}
+
 			// the old edges were removed before any new ones were created, so newEdges only holds new edges
-			monitor.setStatusMessage("Added " + newEdges.size() + " edges to the network");
+			monitor.setStatusMessage(newEdges.size() + " edges added to the network");
 
 			// change network attributes
 			ModelUtils.setConfidence(network, (double)Math.round(confidence.getValue()*1000)/1000);
@@ -322,17 +333,20 @@ public class ChangeNetTypeTask extends AbstractTask implements ObservableTask {
 	}
 
 	/**
-	 * Remove any "(physical)" or "(regulatory)" addon from the network name and add the one
-	 * for the new type right after the "STRING network" or "STITCH network" prefix.
+	 * Remove any "(physical)", "(regulatory)" or "(layered)" addon from the network name and
+	 * add the one for the new type right after the "STRING network" or "STITCH network" prefix.
 	 */
 	static String getNetworkNameForType(String currentName, NetworkType newType) {
 		String newName = currentName.replaceAll(ModelUtils.DEFAULT_NAME_ADDON_PHYSICAL_REGEXP, "")
-		                            .replaceAll(ModelUtils.DEFAULT_NAME_ADDON_REGULATORY_REGEXP, "");
+		                            .replaceAll(ModelUtils.DEFAULT_NAME_ADDON_REGULATORY_REGEXP, "")
+		                            .replaceAll(ModelUtils.DEFAULT_NAME_ADDON_LAYERED_REGEXP, "");
 		String addon = null;
 		if (newType.equals(NetworkType.PHYSICAL))
 			addon = ModelUtils.DEFAULT_NAME_ADDON_PHYSICAL;
 		else if (newType.equals(NetworkType.REGULATORY))
 			addon = ModelUtils.DEFAULT_NAME_ADDON_REGULATORY;
+		else if (newType.equals(NetworkType.LAYERED))
+			addon = ModelUtils.DEFAULT_NAME_ADDON_LAYERED;
 		if (addon == null)
 			return newName;
 		for (String prefix: new String[] {ModelUtils.DEFAULT_NAME_STRING, ModelUtils.DEFAULT_NAME_STITCH}) {

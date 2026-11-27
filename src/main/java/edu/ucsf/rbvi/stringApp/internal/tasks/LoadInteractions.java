@@ -31,6 +31,7 @@ import edu.ucsf.rbvi.stringApp.internal.model.StringNetwork;
 
 import edu.ucsf.rbvi.stringApp.internal.utils.ColumnNames;
 import edu.ucsf.rbvi.stringApp.internal.utils.JSONUtils;
+import edu.ucsf.rbvi.stringApp.internal.utils.LayeredNetworkUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ModelUtils;
 import edu.ucsf.rbvi.stringApp.internal.utils.ViewUtils;
 
@@ -166,6 +167,13 @@ public class LoadInteractions extends AbstractTask {
 		ModelUtils.setDataVersion(network, manager.getDataVersion());
 		ModelUtils.setNetURI(network, manager.getNetworkURL());
 		stringNet.setNetwork(network);
+
+		// For a layered network, overlay the physical and regulatory layers on top of the
+		// functional base network we just built
+		if (netType.equals(NetworkType.LAYERED) && useDATABASE.equals(Databases.STRINGDB.getAPIName())) {
+			LayeredNetworkUtils.applyOverlays(manager, network, species, ModelUtils.getExisting(network).trim(),
+					confidence * 10, monitor);
+		}
 
 		// Finally, update any node information if we're using from STRING
 		// Only do this when we asked for additional nodes

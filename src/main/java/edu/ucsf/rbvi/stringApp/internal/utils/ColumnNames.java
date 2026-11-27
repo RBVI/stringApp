@@ -57,7 +57,9 @@ public class ColumnNames {
 	public static String INTERSPECIES = STRINGDB_NAMESPACE + NAMESPACE_SEPARATOR + "interspecies";
 	// Sign of a regulatory edge: "positive", "negative" or "unknown"
 	public static String REGULATION_SIGN = STRINGDB_NAMESPACE + NAMESPACE_SEPARATOR + "regulation sign";
-	
+	// True if an edge in a layered network is also present in the physical subnetwork
+	public static String PHYSICAL_INTERACTION = STRINGDB_NAMESPACE + NAMESPACE_SEPARATOR + "physical interaction";
+
 	// Network information
 	public static String CONFIDENCE = "confidence score";
 	public static String NETWORK_TYPE = "network type";

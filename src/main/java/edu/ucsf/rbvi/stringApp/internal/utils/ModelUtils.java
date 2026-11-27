@@ -60,6 +60,8 @@ public class ModelUtils {
 	public static String DEFAULT_NAME_ADDON_PHYSICAL_REGEXP = " \\(physical\\)";
 	public static String DEFAULT_NAME_ADDON_REGULATORY = "(regulatory)";
 	public static String DEFAULT_NAME_ADDON_REGULATORY_REGEXP = " \\(regulatory\\)";
+	public static String DEFAULT_NAME_ADDON_LAYERED = "(layered)";
+	public static String DEFAULT_NAME_ADDON_LAYERED_REGEXP = " \\(layered\\)";
 
 	// Interaction types of STRING edges: functional, physical and regulatory
 	// protein-protein, plus functional and physical protein-compound and compound-compound

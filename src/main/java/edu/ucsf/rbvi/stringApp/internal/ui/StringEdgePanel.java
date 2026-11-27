@@ -10,6 +10,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ import org.cytoscape.model.CyTableUtil;
 import org.cytoscape.view.model.CyNetworkView;
 import org.cytoscape.view.model.View;
 import org.cytoscape.view.presentation.property.BasicVisualLexicon;
+import org.cytoscape.view.presentation.property.LineTypeVisualProperty;
 
 import edu.ucsf.rbvi.stringApp.internal.model.EvidenceType;
 import edu.ucsf.rbvi.stringApp.internal.model.NetworkType;
@@ -47,12 +49,18 @@ import edu.ucsf.rbvi.stringApp.internal.utils.ViewUtils;
  *
  */
 public class StringEdgePanel extends AbstractStringPanel {
+	// Keys into the per-network layer-visibility map used for a layered network's "Layers"
+	// checkboxes (see createLayerCheckBox/doLayers)
+	private static final String LAYER_PHYSICAL = "Physical";
+	private static final String LAYER_REGULATORY = "Regulatory";
+
 	JPanel subScorePanel;
 	JPanel scorePanel;
 	JPanel edgesPanel;
 	JButton fetchEdges;
 	JButton deleteEdges;
 	private Map<CyNetwork, Map<String, Boolean>> colors;
+	private Map<CyNetwork, Map<String, Boolean>> layerVisibility;
 
 	public StringEdgePanel(final StringManager manager) {
 		super(manager);
@@ -60,6 +68,9 @@ public class StringEdgePanel extends AbstractStringPanel {
 
 		colors = new HashMap<>();
 		colors.put(currentNetwork, new HashMap<>());
+
+		layerVisibility = new HashMap<>();
+		layerVisibility.put(currentNetwork, new HashMap<>());
 
 		init();
 		revalidate();
@@ -93,6 +104,8 @@ public class StringEdgePanel extends AbstractStringPanel {
 				subScorePanel.setLayout(new GridBagLayout());
 				EasyGBC e = new EasyGBC();
 				subScorePanel.add(createSubScorePanel(), e.anchor("west").expandHoriz());
+				if (NetworkType.LAYERED.toString().equals(ModelUtils.getNetworkType(currentNetwork)))
+					subScorePanel.add(createLayersPanel(), e.down().anchor("west").expandHoriz());
 				subScorePanel.add(new JPanel(), e.down().anchor("west").expandBoth());
 			}
 			
@@ -136,6 +149,8 @@ public class StringEdgePanel extends AbstractStringPanel {
 				scoreLabel += " (" +  NetworkType.FUNCTIONAL.getAPIName() + ")";
 			else if (netType.equals(NetworkType.REGULATORY.toString()))
 				scoreLabel += " (" +  NetworkType.REGULATORY.getAPIName() + ")";
+			else if (netType.equals(NetworkType.LAYERED.toString()))
+				scoreLabel += " (layered)";
 		}
 		return scoreLabel;
 	}
@@ -268,6 +283,88 @@ public class StringEdgePanel extends AbstractStringPanel {
 		collapsablePanel.setBorder(BorderFactory.createEtchedBorder());
 		return collapsablePanel;
 
+	}
+
+	/**
+	 * "Layers" section for a layered network: a checkbox per overlay (Physical, Regulatory)
+	 * that shows/hides that overlay in the current view, matching STRING's own "type
+	 * visibility" controls for its typed view.
+	 */
+	private JPanel createLayersPanel() {
+		JPanel panel = new JPanel();
+		panel.setLayout(new GridBagLayout());
+		EasyGBC c = new EasyGBC();
+
+		for (String layer: Arrays.asList(LAYER_PHYSICAL, LAYER_REGULATORY)) {
+			JPanel rowPanel = new JPanel();
+			rowPanel.setLayout(new GridBagLayout());
+			EasyGBC d = new EasyGBC();
+			rowPanel.add(createLayerCheckBox(layer), d.anchor("west").noExpand());
+			JLabel lbl = new JLabel(layer);
+			lbl.setFont(textFont);
+			lbl.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
+			rowPanel.add(lbl, d.right().anchor("west").noExpand());
+			panel.add(rowPanel, c.anchor("west").down().expandHoriz());
+		}
+
+		CollapsablePanel collapsablePanel = new CollapsablePanel(iconFont, "Layers", panel, false, 10);
+		collapsablePanel.setBorder(BorderFactory.createEtchedBorder());
+		return collapsablePanel;
+	}
+
+	private JComponent createLayerCheckBox(String layer) {
+		JCheckBox cb = new JCheckBox("");
+		cb.setMinimumSize(new Dimension(20,20));
+		cb.setMaximumSize(new Dimension(20,20));
+		boolean visible = !layerVisibility.containsKey(currentNetwork)
+				|| !Boolean.FALSE.equals(layerVisibility.get(currentNetwork).get(layer));
+		cb.setSelected(visible);
+
+		cb.addItemListener(new ItemListener() {
+			public void itemStateChanged(ItemEvent e) {
+				Boolean selected = e.getStateChange() == ItemEvent.SELECTED;
+				layerVisibility.get(currentNetwork).put(layer, selected);
+				doLayers();
+			}
+		});
+		return cb;
+	}
+
+	/**
+	 * Show/hide the physical and regulatory overlays of the current (layered) network's view
+	 * based on the "Layers" checkboxes. The physical overlay is a style on the functional edges
+	 * themselves (see {@link edu.ucsf.rbvi.stringApp.internal.utils.ViewUtils#addPhysicalInteractionMapping}),
+	 * so hiding it clears the dashed-line bypass rather than hiding the edge; the regulatory
+	 * overlay is drawn as separate directed ("rpp") edges, so hiding it hides those edges.
+	 */
+	private void doLayers() {
+		Map<String, Boolean> visibility = layerVisibility.get(currentNetwork);
+		if (visibility == null)
+			return;
+		CyNetworkView view = manager.getCurrentNetworkView();
+		if (view == null)
+			return;
+		boolean showPhysical = !Boolean.FALSE.equals(visibility.get(LAYER_PHYSICAL));
+		boolean showRegulatory = !Boolean.FALSE.equals(visibility.get(LAYER_REGULATORY));
+
+		for (CyEdge edge: currentNetwork.getEdgeList()) {
+			View<CyEdge> edgeView = view.getEdgeView(edge);
+			if (edgeView == null)
+				continue;
+			CyRow edgeRow = currentNetwork.getRow(edge);
+			String interaction = edgeRow.get(CyEdge.INTERACTION, String.class);
+			if ("rpp".equals(interaction)) {
+				if (showRegulatory)
+					edgeView.clearValueLock(BasicVisualLexicon.EDGE_VISIBLE);
+				else
+					edgeView.setLockedValue(BasicVisualLexicon.EDGE_VISIBLE, false);
+			} else if (Boolean.TRUE.equals(edgeRow.get(ColumnNames.PHYSICAL_INTERACTION, Boolean.class))) {
+				if (showPhysical)
+					edgeView.clearValueLock(BasicVisualLexicon.EDGE_LINE_TYPE);
+				else
+					edgeView.setLockedValue(BasicVisualLexicon.EDGE_LINE_TYPE, LineTypeVisualProperty.SOLID);
+			}
+		}
 	}
 
 	private JPanel createEdgePanel(CyEdge edge) {
@@ -539,6 +636,8 @@ public class StringEdgePanel extends AbstractStringPanel {
 		subScorePanel.removeAll();
 		EasyGBC d = new EasyGBC();
 		subScorePanel.add(createSubScorePanel(), d.anchor("west").expandHoriz());
+		if (NetworkType.LAYERED.toString().equals(ModelUtils.getNetworkType(currentNetwork)))
+			subScorePanel.add(createLayersPanel(), d.down().anchor("west").expandHoriz());
 		subScorePanel.add(new JPanel(), d.down().anchor("west").expandBoth());
 	}
 
@@ -550,6 +649,9 @@ public class StringEdgePanel extends AbstractStringPanel {
 		}
 		if (!colors.containsKey(currentNetwork)) {
 			colors.put(currentNetwork, new HashMap<>());
+		}
+		if (!layerVisibility.containsKey(currentNetwork)) {
+			layerVisibility.put(currentNetwork, new HashMap<>());
 		}
 
 		updateSubPanel();
