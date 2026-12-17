@@ -12,7 +12,9 @@ import java.util.Properties;
 import javax.swing.Icon;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 
+import org.cytoscape.application.CyApplicationManager;
 import org.cytoscape.application.events.SetCurrentNetworkEvent;
 import org.cytoscape.application.events.SetCurrentNetworkListener;
 import org.cytoscape.application.swing.CySwingApplication;
@@ -64,8 +66,22 @@ public class StringCytoPanel extends JPanel
 		repaint();
 	}
 
+	/**
+	 * Tasks and Cytoscape's events use this panel from several threads.  Everything that changes it has to be
+	 * done on the Swing event thread, or the network could change while another thread is going through its edges.
+	 */
+	private static void runOnEventThread(Runnable update) {
+		if (SwingUtilities.isEventDispatchThread())
+			update.run();
+		else
+			SwingUtilities.invokeLater(update);
+	}
 
 	public void showCytoPanel() {
+		runOnEventThread(this::doShowCytoPanel);
+	}
+
+	private void doShowCytoPanel() {
 		CySwingApplication swingApplication = manager.getService(CySwingApplication.class);
 		CytoPanel cytoPanel = swingApplication.getCytoPanel(CytoPanelName.EAST);
 		if (!registered) {
@@ -81,6 +97,10 @@ public class StringCytoPanel extends JPanel
 	}
 
 	public void reinitCytoPanel() {
+		runOnEventThread(this::doReinitCytoPanel);
+	}
+
+	private void doReinitCytoPanel() {
 		CySwingApplication swingApplication = manager.getService(CySwingApplication.class);
 		CytoPanel cytoPanel = swingApplication.getCytoPanel(CytoPanelName.EAST);
 		if (!registered) {
@@ -101,8 +121,10 @@ public class StringCytoPanel extends JPanel
 	}
 
 	public void hideCytoPanel() {
-		manager.unregisterService(this, CytoPanelComponent.class);
-		registered = false;
+		runOnEventThread(() -> {
+			manager.unregisterService(this, CytoPanelComponent.class);
+			registered = false;
+		});
 	}
 
 	public String getIdentifier() {
@@ -128,14 +150,22 @@ public class StringCytoPanel extends JPanel
 	}
 
 	public void updateControls() {
-		nodePanel.updateControls();
-		edgePanel.updateScore();
-		edgePanel.updateSubPanel();
+		runOnEventThread(() -> {
+			nodePanel.updateControls();
+			if (edgePanel.currentNetwork == null) return;
+			edgePanel.updateScore();
+			edgePanel.updateSubPanel();
+		});
 	}
 
 	@Override
 	public void handleEvent(SelectedNodesAndEdgesEvent event) {
-		if (!registered) return;
+		runOnEventThread(() -> selectionChanged(event));
+	}
+
+	private void selectionChanged(SelectedNodesAndEdgesEvent event) {
+		// The panels might be showing another network by now
+		if (!registered || event.getNetwork() != edgePanel.currentNetwork) return;
 		// Pass selected nodes to nodeTab
 		nodePanel.selectedNodes(event.getSelectedNodes());
 		// Pass selected edges to edgeTab
@@ -151,6 +181,18 @@ public class StringCytoPanel extends JPanel
 	@Override
 	public void handleEvent(SetCurrentNetworkEvent event) {
 		CyNetwork network = event.getNetwork();
+		if (SwingUtilities.isEventDispatchThread()) {
+			currentNetworkChanged(network);
+			return;
+		}
+		SwingUtilities.invokeLater(() -> {
+			// If it has changed again, or the network was deleted, there's another event for that
+			if (manager.getService(CyApplicationManager.class).getCurrentNetwork() == network)
+				currentNetworkChanged(network);
+		});
+	}
+
+	private void currentNetworkChanged(CyNetwork network) {
 		if (ModelUtils.ifHaveStringNS(network)) {
 			if (!registered) {
 				showCytoPanel();

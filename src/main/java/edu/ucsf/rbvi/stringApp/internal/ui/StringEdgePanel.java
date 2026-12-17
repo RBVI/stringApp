@@ -643,6 +643,10 @@ public class StringEdgePanel extends AbstractStringPanel {
 
 	public void networkChanged(CyNetwork newNetwork) {
 		this.currentNetwork = newNetwork;
+		if (currentNetwork == null) {
+			edgesPanel.removeAll();
+			return;
+		}
 		if (!filters.containsKey(currentNetwork)) {
 			filters.put(currentNetwork, new HashMap<>());
 			filters.get(currentNetwork).put("score", new HashMap<>());
