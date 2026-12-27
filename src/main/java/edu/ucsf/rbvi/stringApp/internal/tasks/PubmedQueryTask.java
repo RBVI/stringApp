@@ -62,13 +62,10 @@ public class PubmedQueryTask extends AbstractTask implements ObservableTask {
 	         exampleStringValue="full STRING network")
 	public ListSingleSelection<NetworkType> networkType;
 
-	private List<Species> speciesList;
-
 	private CyNetwork loadedNetwork;
 
 	public PubmedQueryTask(final StringManager manager) {
 		this.manager = manager;
-		speciesList = Species.getSpecies();
 		// Set Human as the default
 		species = Species.getHumanSpecies().toString();
 		networkType = new ListSingleSelection<>(NetworkType.values());
@@ -77,15 +74,7 @@ public class PubmedQueryTask extends AbstractTask implements ObservableTask {
 
 	public void run(TaskMonitor monitor)  {
 		monitor.setTitle("PubMed Query");
-		boolean found;
-		Species sp = null;
-		for (Species s: speciesList) {
-			if (s.toString().equals(species) || s.getTaxId() == taxonID) {
-				found = true;
-				sp = s;
-				break;
-			}
-		}
+		Species sp = Species.getSpecies(species, taxonID);
 		if (sp == null) {
 			monitor.showMessage(TaskMonitor.Level.ERROR, "Unknown or missing species");
 			throw new RuntimeException("Query '"+pubmed+"' returned no results");

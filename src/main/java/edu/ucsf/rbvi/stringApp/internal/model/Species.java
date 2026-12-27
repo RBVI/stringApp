@@ -290,6 +290,22 @@ public class Species implements Comparable<Species> {
 		return null;
 	}
 
+	/**
+	 * Find the species for a command, which can specify it by name and by taxonomy ID. The
+	 * taxonomy ID has priority if it is set, i.e. larger than 0.
+	 *
+	 * @return the species or null if it is not known or the species list is not loaded yet
+	 */
+	public static Species getSpecies(String speciesName, int taxonID) {
+		if (!haveSpecies) return null;
+		if (taxonID > 0) return taxIdSpecies.get(taxonID);
+		for (Species s: allSpecies) {
+			if (s.toString().equalsIgnoreCase(speciesName))
+				return s;
+		}
+		return null;
+	}
+
 	public static List<String> getSpeciesPartners(String speciesName) {
 		List<String> partners = new ArrayList<String>();
 		for (Species sp : allSpecies) {

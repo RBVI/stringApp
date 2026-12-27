@@ -62,13 +62,10 @@ public class CrossSpeciesQueryTask extends AbstractTask implements ObservableTas
 	         exampleStringValue="full STRING network")
 	public ListSingleSelection<NetworkType> networkType;
 
-	private List<Species> speciesList;
-
 	private CyNetwork loadedNetwork;
 
 	public CrossSpeciesQueryTask(final StringManager manager) {
 		this.manager = manager;
-		speciesList = Species.getSpecies();
 		// Set Human as the default
 		species1 = Species.getHumanSpecies().toString();
 		species2 = null;
@@ -85,15 +82,18 @@ public class CrossSpeciesQueryTask extends AbstractTask implements ObservableTas
 				throw new RuntimeException(NetworkType.JENSENLAB_UNSUPPORTED_MESSAGE);
 			throw new RuntimeException("Unknown network type: " + selectedType);
 		}
-		boolean found;
-		Species sp1 = getSpecies(species1, taxonID1);
+		Species sp1 = Species.getSpecies(species1, taxonID1);
 		if (sp1 == null) {
 			monitor.showMessage(TaskMonitor.Level.ERROR, "Unknown or missing species 1");
 			throw new RuntimeException("Unknown or missing species 1");
 		}
 
 		// See if we have a second species
-		Species sp2 = getSpecies(species2, taxonID2);
+		Species sp2 = Species.getSpecies(species2, taxonID2);
+		if (sp2 == null) {
+			monitor.showMessage(TaskMonitor.Level.ERROR, "Unknown or missing species 2");
+			throw new RuntimeException("Unknown or missing species 2");
+		}
 
 		StringNetwork stringNetwork = new StringNetwork(manager);
 		int confidence = (int)(cutoff.getValue()*100);
@@ -111,18 +111,6 @@ public class CrossSpeciesQueryTask extends AbstractTask implements ObservableTas
 		loadedNetwork = stringNetwork.getNetwork();
 		if (loadedNetwork == null)
 			throw new RuntimeException("Could not find interactions between "+sp1+" and "+sp2);
-	}
-
-	private Species getSpecies(String species, int taxonID) {
-		if ((species == null || species.length() == 0) && (taxonID <= 0))
-			return null;
-
-		for (Species s: speciesList) {
-			if (s.toString().equals(species) || s.getTaxId() == taxonID) {
-				return s;
-			}
-		}
-		return null;
 	}
 
 	@Override
