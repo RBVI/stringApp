@@ -788,7 +788,9 @@ public class ModelUtils {
 			availableTypes.add(netSp);
 		}
 		availableTypes.addAll(species);
-		if (Species.getSpecies(netSp).isCustom())
+		// the species is unknown if this is not a STRING network or the species list is not loaded yet
+		Species netSpecies = Species.getSpecies(netSp);
+		if (netSpecies != null && netSpecies.isCustom())
 			return availableTypes;
 		availableTypes.add(COMPOUND);
 		Set<String> spPartners = new TreeSet<String>();

@@ -39,6 +39,9 @@ public class Species implements Comparable<Species> {
 	private List<String> interactionPartners;
 	private static Species humanSpecies; 
 
+	/** Name of the species that is used by default, also before the species list is loaded. */
+	public static final String DEFAULT_SPECIES = "Homo sapiens";
+
 	public static String[] category = { "all", "core", "periphery", "mapped", "viral", "custom"};
 
 	public Species(int tax, String type, String name, String oName, String alias) {
@@ -126,7 +129,10 @@ public class Species implements Comparable<Species> {
 		return false;
 	}
 	
+	/** Species to choose from in menus, empty as long as the species list is not loaded. */
 	public static List<Species> getGUISpecies() {
+		if (guiSpecies == null)
+			return new ArrayList<Species>();
 		return guiSpecies;
 	}
 	
@@ -227,7 +233,7 @@ public class Species implements Comparable<Species> {
 						nameSpecies.put(s.getAlias(), s);
 						modelSpecies.add(s);
 					}
-					if (s.toString().equals("Homo sapiens"))
+					if (s.toString().equals(DEFAULT_SPECIES))
 						humanSpecies = s;
 					if (s.getType().equals("core")) 
 						coreSpecies.add(s);
@@ -290,8 +296,25 @@ public class Species implements Comparable<Species> {
 		return null;
 	}
 
+	/**
+	 * Find the species for a command, which can specify it by name and by taxonomy ID. The
+	 * taxonomy ID has priority if it is set, i.e. larger than 0.
+	 *
+	 * @return the species or null if it is not known or the species list is not loaded yet
+	 */
+	public static Species getSpecies(String speciesName, int taxonID) {
+		if (!haveSpecies) return null;
+		if (taxonID > 0) return taxIdSpecies.get(taxonID);
+		for (Species s: allSpecies) {
+			if (s.toString().equalsIgnoreCase(speciesName))
+				return s;
+		}
+		return null;
+	}
+
 	public static List<String> getSpeciesPartners(String speciesName) {
 		List<String> partners = new ArrayList<String>();
+		if (allSpecies == null) return partners;
 		for (Species sp : allSpecies) {
 			if (sp.getName().equals(speciesName)) {
 				for (String spPartner : sp.getInteractionPartners()) {
