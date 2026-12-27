@@ -67,7 +67,7 @@ public class CrossSpeciesQueryTask extends AbstractTask implements ObservableTas
 	public CrossSpeciesQueryTask(final StringManager manager) {
 		this.manager = manager;
 		// Set Human as the default
-		species1 = Species.getHumanSpecies().toString();
+		species1 = Species.DEFAULT_SPECIES;
 		species2 = null;
 		networkType = new ListSingleSelection<>(NetworkType.FUNCTIONAL, NetworkType.PHYSICAL); // no regulatory or layered networks in Jensenlab
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);

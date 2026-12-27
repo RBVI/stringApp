@@ -86,7 +86,7 @@ public class CompoundQueryTask extends AbstractTask implements ObservableTask {
 	public CompoundQueryTask(final StringManager manager) {
 		this.manager = manager;
 		// Set Human as the default
-		species = Species.getHumanSpecies().toString();
+		species = Species.DEFAULT_SPECIES;
 		networkType = new ListSingleSelection<>(NetworkType.FUNCTIONAL, NetworkType.PHYSICAL); // no regulatory or layered networks in Jensenlab
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);
 	}

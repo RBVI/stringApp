@@ -67,7 +67,7 @@ public class PubmedQueryTask extends AbstractTask implements ObservableTask {
 	public PubmedQueryTask(final StringManager manager) {
 		this.manager = manager;
 		// Set Human as the default
-		species = Species.getHumanSpecies().toString();
+		species = Species.DEFAULT_SPECIES;
 		networkType = new ListSingleSelection<>(NetworkType.values());
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);
 	}

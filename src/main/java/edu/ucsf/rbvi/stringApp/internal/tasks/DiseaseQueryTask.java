@@ -68,7 +68,7 @@ public class DiseaseQueryTask extends AbstractTask implements ObservableTask {
 	public DiseaseQueryTask(final StringManager manager) {
 		this.manager = manager;
 		// Set Human as the default
-		species = Species.getHumanSpecies().toString();
+		species = Species.DEFAULT_SPECIES;
 		networkType = new ListSingleSelection<>(NetworkType.values());
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);
 	}

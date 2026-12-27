@@ -106,7 +106,7 @@ public class ProteinQueryTask extends AbstractTask implements ObservableTask {
 	public ProteinQueryTask(final StringManager manager) {
 		this.manager = manager;
 		// Set Human as the default
-		species = Species.getHumanSpecies().toString();
+		species = Species.DEFAULT_SPECIES;
 		networkType = new ListSingleSelection<>(NetworkType.values());
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);
 	}
@@ -117,7 +117,7 @@ public class ProteinQueryTask extends AbstractTask implements ObservableTask {
 		// The species taxonID has priority over the species name
 		if (taxonID > 0) {
 			Species taxonSpecies = Species.getSpecies(species, taxonID);
-			if (sp != null && taxonSpecies != null && !sp.equals(taxonSpecies) && !species.equals(Species.getHumanSpecies().toString())) {
+			if (sp != null && taxonSpecies != null && !sp.equals(taxonSpecies) && !species.equals(Species.DEFAULT_SPECIES)) {
 				monitor.showMessage(TaskMonitor.Level.WARN, "Species name and NCBI taxon ID do not match, taxon ID will be used.");
 			}
 			sp = taxonSpecies;

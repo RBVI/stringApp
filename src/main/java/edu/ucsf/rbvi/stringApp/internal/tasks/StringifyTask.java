@@ -193,6 +193,11 @@ public class StringifyTask extends AbstractTask implements ObservableTask, TaskO
 			return;
 		}
 
+		if (species.getSelectedValue() == null) {
+			monitor.showMessage(TaskMonitor.Level.ERROR, "Unknown or missing species");
+			return;
+		}
+
 		netName = net.getDefaultNetworkTable().getRow(net.getSUID()).get(CyNetwork.NAME, String.class);
 		
 		
