@@ -104,7 +104,9 @@ public class GetEnrichmentTask extends AbstractTask implements ObservableTask {
 		}
 		List<String> speciesInNetwork = EnrichmentUtils.getEnrichmentNetSpecies(network);
 		allNetSpecies = new ListSingleSelection<String>(speciesInNetwork);
-		allNetSpecies.setSelectedValue(speciesInNetwork.get(0));
+		// there is no species if this is not a STRING network, see also run()
+		if (speciesInNetwork.size() > 0)
+			allNetSpecies.setSelectedValue(speciesInNetwork.get(0));
 
 		stringNetworkMap = new HashMap<>();
 
@@ -133,6 +135,14 @@ public class GetEnrichmentTask extends AbstractTask implements ObservableTask {
 			return;			
 		}
 		
+		Species selSpecies = Species.getSpecies(allNetSpecies.getSelectedValue());
+		if (selSpecies == null) {
+			monitor.showMessage(Level.ERROR,
+					"Task cannot be performed. No species available for enrichment.");
+			showError("Task cannot be performed. No species available for enrichment.");
+			return;
+		}
+
 		if (!selectedNodesOnly)
 			selected = getExisting(network).trim();
 		
@@ -170,7 +180,6 @@ public class GetEnrichmentTask extends AbstractTask implements ObservableTask {
 			// suggest that the user selects some.  If they have selected some nodes,
 			// then tell them that they need to select fewer.
 		}
-		Species selSpecies = Species.getSpecies(allNetSpecies.getSelectedValue());
 		String species = String.valueOf(selSpecies.getTaxId());
 		if (selSpecies.isCustom())
 			species = selSpecies.toString();

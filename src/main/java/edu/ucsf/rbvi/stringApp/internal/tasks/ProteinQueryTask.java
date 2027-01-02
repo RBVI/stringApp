@@ -101,15 +101,12 @@ public class ProteinQueryTask extends AbstractTask implements ObservableTask {
 	         exampleStringValue="false")
 	public boolean showSTRINGstyleLabels = true;
 
-	private List<Species> speciesList;
-
 	private CyNetwork loadedNetwork;
 
 	public ProteinQueryTask(final StringManager manager) {
 		this.manager = manager;
-		speciesList = Species.getSpecies();
 		// Set Human as the default
-		species = Species.getHumanSpecies().toString();
+		species = Species.DEFAULT_SPECIES;
 		networkType = new ListSingleSelection<>(NetworkType.values());
 		networkType.setSelectedValue(NetworkType.FUNCTIONAL);
 	}
@@ -117,17 +114,13 @@ public class ProteinQueryTask extends AbstractTask implements ObservableTask {
 	public void run(TaskMonitor monitor) {
 		monitor.setTitle("STRING Protein Query");
 		Species sp = Species.getSpecies(species);
-		// Fallback to species taxonID if species name was not enough to find our species
-		if (sp == null && taxonID != -1) {
-			for (Species s : speciesList) {
-				if (s.getTaxId() == taxonID) {
-					if (!s.toString().equals(species)) {
-						monitor.showMessage(TaskMonitor.Level.WARN, "Species name and NCBI taxon ID do not match, taxon ID will be used.");
-					}
-					sp = s;
-					break;
-				}
+		// The species taxonID has priority over the species name
+		if (taxonID > 0) {
+			Species taxonSpecies = Species.getSpecies(species, taxonID);
+			if (sp != null && taxonSpecies != null && !sp.equals(taxonSpecies) && !species.equals(Species.DEFAULT_SPECIES)) {
+				monitor.showMessage(TaskMonitor.Level.WARN, "Species name and NCBI taxon ID do not match, taxon ID will be used.");
 			}
+			sp = taxonSpecies;
 		}
 		if (sp == null) {
 			monitor.showMessage(TaskMonitor.Level.ERROR, "Unknown or missing species or NCBI taxon ID");
